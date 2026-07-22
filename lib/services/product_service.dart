@@ -3,20 +3,26 @@ import 'package:product_api_dart/dto/product_response.dart';
 import 'package:product_api_dart/dto/update_product_request.dart';
 import 'package:product_api_dart/models/product.dart';
 import 'package:product_api_dart/repositories/product_repository.dart';
+import 'package:product_api_dart/utils/file_handler.dart';
 import 'package:product_api_dart/utils/validation.dart';
 
 class ProductService {
-  final ProductRepository productRepository = ProductRepository();
+  final ProductRepository productRepository =
+      ProductRepository();
 
   // =====================================================
   // GET ALL PRODUCTS
   // =====================================================
 
   Future<List<ProductResponse>> getAllProducts() async {
-    final products = await productRepository.getAllProducts();
+    final products =
+        await productRepository.getAllProducts();
 
     return products
-        .map((product) => ProductResponse.fromModel(product))
+        .map(
+          (product) =>
+              ProductResponse.fromModel(product),
+        )
         .toList();
   }
 
@@ -24,8 +30,11 @@ class ProductService {
   // GET PRODUCT BY ID
   // =====================================================
 
-  Future<ProductResponse> getProductById(int id) async {
-    final product = await productRepository.getProductById(id);
+  Future<ProductResponse> getProductById(
+    int id,
+  ) async {
+    final product =
+        await productRepository.getProductById(id);
 
     if (product == null) {
       throw Exception('Product not found');
@@ -39,8 +48,9 @@ class ProductService {
   // =====================================================
 
   Future<ProductResponse> createProduct(
-    CreateProductRequest request,
-  ) async {
+    CreateProductRequest request, {
+    String? imageFileName,
+  }) async {
     // =====================================================
     // 1. VALIDATION
     // =====================================================
@@ -97,7 +107,7 @@ class ProductService {
       description: request.description.trim(),
       price: request.price,
       stock: request.stock,
-      image: request.image,
+      image: imageFileName,
       category: request.category.trim(),
     );
 
@@ -105,14 +115,32 @@ class ProductService {
     // 3. CREATE PRODUCT
     // =====================================================
 
-    final createdProduct =
-        await productRepository.createProduct(product);
+    try {
+      final createdProduct =
+          await productRepository.createProduct(
+        product,
+      );
 
-    // =====================================================
-    // 4. MODEL -> RESPONSE DTO
-    // =====================================================
+      // ===================================================
+      // 4. MODEL -> RESPONSE DTO
+      // ===================================================
 
-    return ProductResponse.fromModel(createdProduct);
+      return ProductResponse.fromModel(
+        createdProduct,
+      );
+    } catch (e) {
+      // ===================================================
+      // ROLLBACK IMAGE IF DATABASE INSERT FAILED
+      // ===================================================
+
+      if (imageFileName != null) {
+        await FileHandler.deleteImage(
+          imageFileName,
+        );
+      }
+
+      rethrow;
+    }
   }
 
   // =====================================================
@@ -121,8 +149,9 @@ class ProductService {
 
   Future<ProductResponse> updateProduct(
     UpdateProductRequest request,
-    int id,
-  ) async {
+    int id, {
+    String? newImageFileName,
+  }) async {
     // =====================================================
     // 1. CHECK PRODUCT EXISTS
     // =====================================================
@@ -182,7 +211,21 @@ class ProductService {
     }
 
     // =====================================================
-    // 3. DTO -> UPDATED PRODUCT MODEL
+    // 3. IMAGE LOGIC
+    // =====================================================
+
+    // If user uploads new image
+    // use new image
+    //
+    // If user does not upload image
+    // keep old image
+
+    final imageFileName =
+        newImageFileName ??
+        existingProduct.image;
+
+    // =====================================================
+    // 4. DTO -> UPDATED PRODUCT MODEL
     // =====================================================
 
     final updatedProduct = Product(
@@ -191,33 +234,65 @@ class ProductService {
       description: request.description.trim(),
       price: request.price,
       stock: request.stock,
-      image: request.image,
+      image: imageFileName,
       category: request.category.trim(),
       createdAt: existingProduct.createdAt,
       updatedAt: DateTime.now(),
     );
 
-    // =====================================================
-    // 4. UPDATE DATABASE
-    // =====================================================
+    try {
+      // ===================================================
+      // 5. UPDATE DATABASE
+      // ===================================================
 
-    final product =
-        await productRepository.updateProduct(
-      updatedProduct,
-    );
+      final product =
+          await productRepository.updateProduct(
+        updatedProduct,
+      );
 
-    // =====================================================
-    // 5. MODEL -> RESPONSE DTO
-    // =====================================================
+      // ===================================================
+      // 6. DELETE OLD IMAGE
+      // Only if new image uploaded
+      // ===================================================
 
-    return ProductResponse.fromModel(product);
+      if (newImageFileName != null &&
+          existingProduct.image != null &&
+          existingProduct.image !=
+              newImageFileName) {
+        await FileHandler.deleteImage(
+          existingProduct.image,
+        );
+      }
+
+      // ===================================================
+      // 7. MODEL -> RESPONSE DTO
+      // ===================================================
+
+      return ProductResponse.fromModel(
+        product,
+      );
+    } catch (e) {
+      // ===================================================
+      // ROLLBACK NEW IMAGE
+      // ===================================================
+
+      if (newImageFileName != null) {
+        await FileHandler.deleteImage(
+          newImageFileName,
+        );
+      }
+
+      rethrow;
+    }
   }
 
   // =====================================================
   // DELETE PRODUCT
   // =====================================================
 
-  Future<void> deleteProduct(int id) async {
+  Future<void> deleteProduct(
+    int id,
+  ) async {
     // =====================================================
     // 1. CHECK PRODUCT EXISTS
     // =====================================================
@@ -230,9 +305,19 @@ class ProductService {
     }
 
     // =====================================================
-    // 2. DELETE PRODUCT
+    // 2. DELETE DATABASE RECORD
     // =====================================================
 
     await productRepository.deleteProduct(id);
+
+    // =====================================================
+    // 3. DELETE IMAGE FILE
+    // =====================================================
+
+    if (product.image != null) {
+      await FileHandler.deleteImage(
+        product.image,
+      );
+    }
   }
 }

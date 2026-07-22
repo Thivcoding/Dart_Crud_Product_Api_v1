@@ -3,7 +3,6 @@ class UpdateProductRequest {
   final String description;
   final double price;
   final int stock;
-  final String image;
   final String category;
 
   UpdateProductRequest({
@@ -11,18 +10,28 @@ class UpdateProductRequest {
     required this.description,
     required this.price,
     required this.stock,
-    required this.image,
     required this.category,
   });
 
-  factory UpdateProductRequest.fromJson(Map<String, dynamic> json) {
+  factory UpdateProductRequest.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return UpdateProductRequest(
-      name: json['name'],
-      description: json['description'],
+      name: json['name'] as String,
+      description: json['description'] as String,
       price: (json['price'] as num).toDouble(),
-      stock: json['stock'],
-      image: json['image'],
-      category: json['category'],
+      stock: json['stock'] as int,
+      category: json['category'] as String,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'description': description,
+      'price': price,
+      'stock': stock,
+      'category': category,
+    };
   }
 }

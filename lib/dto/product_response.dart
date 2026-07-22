@@ -8,8 +8,8 @@ class ProductResponse {
   final int? stock;
   final String? image;
   final String? category;
-  DateTime? createdAt;
-  DateTime? updatedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   ProductResponse({
     required this.id,
@@ -20,10 +20,16 @@ class ProductResponse {
     required this.image,
     required this.category,
     required this.createdAt,
-    required this.updatedAt
+    required this.updatedAt,
   });
 
-  factory ProductResponse.fromModel(Product product) {
+  // =====================================================
+  // FROM MODEL
+  // =====================================================
+
+  factory ProductResponse.fromModel(
+    Product product,
+  ) {
     return ProductResponse(
       id: product.id,
       name: product.name,
@@ -33,9 +39,13 @@ class ProductResponse {
       image: product.image,
       category: product.category,
       createdAt: product.createdAt,
-      updatedAt: product.updatedAt
+      updatedAt: product.updatedAt,
     );
   }
+
+  // =====================================================
+  // TO JSON
+  // =====================================================
 
   Map<String, dynamic> toJson() {
     return {

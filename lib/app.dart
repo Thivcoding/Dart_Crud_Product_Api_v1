@@ -1,18 +1,53 @@
 import 'package:product_api_dart/configs/app_config.dart';
+import 'package:product_api_dart/routes/app_router.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart';
-import 'package:product_api_dart/routes/app_router.dart';
 
 Future<void> startApp() async {
+  // =====================================================
+  // 1. CREATE MIDDLEWARE PIPELINE
+  // =====================================================
+
   final handler = Pipeline()
-      .addMiddleware(logRequests())
-      .addHandler(createRouter());
+      .addMiddleware(
+        logRequests(),
+      )
+      .addHandler(
+        createRouter(),
+      );
 
-  final server = await serve(handler, AppConfig.host, AppConfig.port);
+  // =====================================================
+  // 2. START HTTP SERVER
+  // =====================================================
 
-  print('====================================');
-  print('🚀 Server Started Successfully');
-  print('${AppConfig.appName} running on ');
-  print('🌐 http://${server.address.host}:${server.port}');
-  print('====================================');
+  final server = await serve(
+    handler,
+    AppConfig.host,
+    AppConfig.port,
+  );
+
+  // =====================================================
+  // 3. SERVER INFORMATION
+  // =====================================================
+
+  print(
+    '====================================',
+  );
+
+  print(
+    '🚀 Server Started Successfully',
+  );
+
+  print(
+    '📱 App: ${AppConfig.appName}',
+  );
+
+  print(
+    '🌐 URL: '
+    'http://${server.address.host}:${server.port}',
+  );
+
+  print(
+    '====================================',
+  );
 }
